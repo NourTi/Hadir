@@ -38,6 +38,7 @@ async function startServer() {
     srv.app.server?.close();
     await srv.app.listen(0, host); port = srv.app.server.address().port;
   }
+  srv.tunnel.autostart(); // brings the student link back up if it was set before
 }
 
 async function restartListener() {

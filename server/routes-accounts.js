@@ -196,6 +196,17 @@ export function registerAccounts(app, ctx) {
     db.audit(req.user.id, 'settings.public_url', 'system', null, null, { url: u.origin });
     return { public_url: u.origin };
   });
+  // ---------- desktop student link (ngrok) ----------
+  const needDesktop = () => { if (!cfg.desktop) throw bad('not_desktop', 'This is only available in the desktop app.'); };
+  app.get('/api/system/tunnel', owner, () => ({ available: !!cfg.desktop, ...ctx.tunnel.status() }));
+  app.post('/api/system/tunnel', owner, async (req) => {
+    needDesktop(); limit(`tunnel:${req.user.id}`, 10, 10 * 60e3);
+    const st = await ctx.tunnel.start({ token: req.body?.token, domain: req.body?.domain });
+    db.audit(req.user.id, 'settings.tunnel', 'system', null, null, { state: st.state, domain: st.domain });
+    return st;
+  });
+  app.del('/api/system/tunnel', owner, () => { needDesktop(); ctx.tunnel.stop(); return ctx.tunnel.status(); });
+  app.post('/api/system/tunnel/forget', owner, () => { needDesktop(); ctx.tunnel.forget(); return ctx.tunnel.status(); });
   app.post('/api/educators/:id/reset', owner, (req) => {
     const u = db.get("SELECT * FROM users WHERE id = ? AND role IN ('teacher','admin')", req.params.id);
     if (!u || u.id === req.user.id) throw notFound('educator_not_found', 'That educator does not exist.');

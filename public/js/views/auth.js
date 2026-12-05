@@ -9,7 +9,18 @@ import '../strings-accounts.js';
 
 export default function mountAuth(root, app) {
   const cfg = app.config;
-  let mode = cfg.setup_needed ? 'register' : 'teacher';
+  const hashPath = () => (location.hash.replace(/^#/, '') || '/').split('?')[0];
+  const modeFromHash = () => (hashPath() === '/signup' ? 'register' : hashPath() === '/forgot' ? 'forgot' : null);
+  let mode = modeFromHash() || (cfg.setup_needed ? 'register' : 'teacher');
+  if (cfg.setup_needed && hashPath() !== '/signup') history.replaceState(null, '', '#/signup');
+  // Sign-in, sign-up and password reset are three pages with their own addresses.
+  const PAGE = { register: '#/signup', forgot: '#/forgot', teacher: '#/login' };
+  function nav(m) { mode = m; if (PAGE[m] && location.hash !== PAGE[m]) history.pushState(null, '', PAGE[m]); render(); }
+  addEventListener('hashchange', () => {
+    if (!card.isConnected) return;
+    const m = modeFromHash();
+    if (m) { if (m !== mode) { mode = m; render(); } } else if (hashPath() === '/login' && (mode === 'register' || mode === 'forgot')) { mode = 'teacher'; render(); }
+  });
   let pending = null; // a session waiting until the educator confirms they saved the recovery code
   const themeCtl = theme();
   const card = h('div.authcard');
@@ -67,7 +78,7 @@ export default function mountAuth(root, app) {
         field(t('acc.subjects'), opt('subjects', { list: subjectList(), max: 400 }), t('acc.subjectsHint')),
         field(t('acc.accent'), sw)),
       h('p.form-error', { role: 'alert' }), h('button.btn.btn--primary.btn--lg.btn--block', { type: 'submit' }, t('acc.create')),
-      first ? null : h('button.btn.btn--subtle.btn--block', { type: 'button', onclick: () => { setAccent('green'); mode = 'teacher'; render(); } }, t('acc.have')));
+      first ? null : h('button.btn.btn--subtle.btn--block', { type: 'button', onclick: () => { setAccent('green'); nav('teacher'); } }, t('acc.have')));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
       submit(f, async (v) => {
@@ -87,13 +98,13 @@ export default function mountAuth(root, app) {
       field(t('acc.newPassword'), input('new_password', 'password', { ac: 'new-password', min: 10 }), t('acc.passwordHint')),
       h('p.form-error', { role: 'alert' }), h('button.btn.btn--primary.btn--lg.btn--block', { type: 'submit' }, t('acc.reset')),
       h('p.muted.small', t('acc.noCode')),
-      h('button.btn.btn--subtle.btn--block', { type: 'button', onclick: () => { mode = 'teacher'; render(); } }, t('acc.back')));
+      h('button.btn.btn--subtle.btn--block', { type: 'button', onclick: () => nav('teacher') }, t('acc.back')));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
       submit(f, async (v) => {
         const r = await api.post('/api/auth/forgot', v);
         done = { code: r.recovery_code, email: v.email };
-        card.replaceChildren(recoveryPanel(done.code, done.email, t('acc.resetDone'), t('acc.resetDoneText'), () => { mode = 'teacher'; render(); }, t('acc.back')));
+        card.replaceChildren(recoveryPanel(done.code, done.email, t('acc.resetDone'), t('acc.resetDoneText'), () => nav('teacher'), t('acc.back')));
       });
     });
     return f;
@@ -105,8 +116,8 @@ export default function mountAuth(root, app) {
       field(t('auth.password'), input('password', 'password', { ac: 'current-password' })),
       h('p.form-error', { role: 'alert' }), h('button.btn.btn--primary.btn--lg.btn--block', { type: 'submit' }, t('auth.signinBtn')),
       role === 'student' ? h('p.muted.small', t('auth.forgot'))
-        : h('div.stack.stack--sm', h('button.linkbtn', { type: 'button', onclick: () => { mode = 'forgot'; render(); } }, t('acc.forgotLink')),
-          cfg.registration_open === false ? null : h('button.btn.btn--ghost.btn--block', { type: 'button', onclick: () => { mode = 'register'; render(); } }, t('acc.new'))));
+        : h('div.stack.stack--sm', h('a.linkbtn', { href: '#/forgot' }, t('acc.forgotLink')),
+          cfg.registration_open === false ? null : h('a.btn.btn--ghost.btn--block', { href: '#/signup' }, t('acc.new'))));
     f.addEventListener('submit', (e) => { e.preventDefault(); submit(f, async (v) => app.onSignedIn(await api.post('/api/auth/login', v))); });
     return f;
   }
@@ -138,20 +149,26 @@ export default function mountAuth(root, app) {
       card.append(h('div.seg.seg--full', { role: 'tablist' }, items.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === id), 'aria-pressed': String(mode === id), onclick: () => { mode = id; render(); } }, label))));
     }
     if (mode !== 'register') setAccent('green');
+    authEl?.classList.toggle('auth--signup', mode === 'register' || mode === 'recovery');
+    if (tagEl) { tagEl.textContent = t(mode === 'register' ? 'acc.signupTagline' : 'auth.tagline'); }
     card.append(mode === 'register' ? registerForm() : mode === 'forgot' ? forgotForm()
       : mode === 'recovery' ? recoveryPanel(pending.recovery_code, pending.user.login, null, null, () => app.onSignedIn(pending))
       : mode === 'teacher' ? loginForm('teacher') : mode === 'student' ? loginForm('student') : joinForm());
     card.querySelector('input')?.focus({ preventScroll: true });
   }
+  let authEl = null, tagEl = null;
   render();
 
   const points = [['wifioff', t('auth.p1')], ['shield', t('auth.p2')], ['globe', t('auth.p3')]];
-  root.append(h('div.auth',
+  authEl = h('div.auth',
     h('aside.auth__brand', h('a.brand', { href: '/', 'aria-label': 'Hadir' }, h('span.brand__ar', { lang: 'ar' }, 'حاضر'), h('span.brand__en', 'Hadir')),
       h('div.auth__pitch', h('p.auth__tagline', t('auth.tagline')), h('ul.auth__points', points.map(([ic, text]) => h('li', icon(ic, 18), h('span', text))))),
       h('a.auth__back', { href: '/' }, icon('chevron', 16, 'icon--flip'), t('auth.back'))),
     h('main.auth__main', tools(), card,
       cfg.demo ? h('div.demo', h('p.demo__title', icon('flask', 16), t('auth.demoTitle')), h('p.muted.small', t('auth.demoText')),
         h('div.row', h('button.btn.btn--ghost.btn--sm', { type: 'button', onclick: () => demo('teacher') }, t('auth.demoTeacher')), h('button.btn.btn--ghost.btn--sm', { type: 'button', onclick: () => demo('student') }, t('auth.demoStudent'))), h('p.demo__err.form-error')) : null,
-      cfg.offline ? h('p.form-error', t('err.offline')) : null)));
+      cfg.offline ? h('p.form-error', t('err.offline')) : null));
+  root.append(authEl);
+  tagEl = authEl.querySelector('.auth__tagline');
+  render();
 }

@@ -36,6 +36,7 @@ export default async function mount(root, params, app) {
   if (!groups.length) { root.append(pageHead(t('ac.title'), t('ac.sub')), empty(t('ac.noGroups'), t('ac.noGroupsText'), h('a.btn.btn--primary', { href: '#/classes' }, t('ac.newGroup')))); return; }
   const gid = groups.some((g) => g.id === params.id) ? params.id : groups[0].id;
   const group = groups.find((g) => g.id === gid);
+  try { const c = await api.get('/api/config'); if (app.config) app.config.public_url = c.public_url; } catch { /* offline: use what we have */ }
   const baseUrl = app.config?.public_url || location.origin;
   const host = new URL(baseUrl).hostname;
   const privateHost = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
@@ -49,7 +50,10 @@ export default async function mount(root, params, app) {
   function draw() {
     const qr = h('div.access__qr'); qr.innerHTML = qrSvg(link(), { ecl: 'M', border: 2, label: 'Hadir join code' });
     const status = secure ? h('div.callout', icon('check', 18), h('div', t('ac.ok')))
-      : h('div.callout.callout--warn', icon('alert', 18), h('div.stack.stack--sm', h('strong', t('ac.localTitle')), h('p', t('ac.localText', { host }))));
+      : app.config?.desktop
+        ? h('div.callout.callout--warn', icon('alert', 18), h('div.stack.stack--sm', h('strong', t('ac.setupTitle')), h('p', t('ac.setupText')),
+            app.user?.is_owner ? h('a.btn.btn--primary.btn--sm', { href: '#/settings' }, t('ac.setupBtn')) : h('p.muted.small', t('ac.askOwner'))))
+        : h('div.callout.callout--warn', icon('alert', 18), h('div.stack.stack--sm', h('strong', t('ac.localTitle')), h('p', t('ac.localText', { host }))));
     body.replaceChildren(status,
       h('div.cols',
         sheet(t('ac.link', { group: group.course_name || group.name }), h('div.stack',

@@ -94,13 +94,53 @@ export async function ownerCard(app) {
 }
 
 export function addressCard(app) {
-  const input = h('input.input.ltr', { type: 'url', value: app.config?.public_url || '', placeholder: 'https://your-name.ngrok-free.app', autocomplete: 'off', spellcheck: false });
+  if (app.config?.desktop) return tunnelCard(app);
+  const input = h('input.input.ltr', { type: 'url', value: app.config?.public_url || '', placeholder: 'https://your-name.example.com', autocomplete: 'off', spellcheck: false });
   const err = h('p.form-error', { role: 'alert' });
   return sheet(t('addr.title'), h('div.stack', h('p.muted.small', t('addr.text')), field(t('addr.label'), input, t('addr.hint')), err,
     h('div.row', h('button.btn.btn--primary', { type: 'button', onclick: async () => {
       err.textContent = '';
       try { const r = await api.post('/api/settings/public-url', { url: input.value }); app.config.public_url = r.public_url; toast(t('own.done'), 'ok'); } catch (e) { err.textContent = e.message; }
     } }, t('common.save')))));
+}
+
+// Desktop: the student link. Hadir runs ngrok itself from a saved token and a free static domain.
+function tunnelCard(app) {
+  const token = h('input.input.ltr', { type: 'password', autocomplete: 'off', spellcheck: false, name: 'ngrok-token' });
+  const domain = h('input.input.ltr', { autocomplete: 'off', spellcheck: false, placeholder: 'your-name.ngrok-free.app', name: 'ngrok-domain' });
+  const err = h('p.form-error', { role: 'alert' });
+  const state = h('span.pill'); const live = h('p.callout', { hidden: true });
+  const go = h('button.btn.btn--primary', { type: 'button' }, t('tun.start'));
+  const stop = h('button.btn.btn--ghost', { type: 'button' }, t('tun.stop'));
+  const forget = h('button.btn.btn--subtle', { type: 'button' }, t('tun.forget'));
+  let busy = false, first = true;
+  const paint = (st) => {
+    if (first) { domain.value = st.domain || ''; first = false; }
+    if (st.has_token) token.placeholder = t('tun.tokenSaved');
+    state.textContent = t(`tun.${st.state}`) ; state.className = `pill ${st.state === 'running' ? 'pill--ok' : st.state === 'error' ? 'pill--bad' : ''}`;
+    live.hidden = st.state !== 'running'; live.replaceChildren(h('span', t('tun.live')), ' ', h('strong.ltr', st.url || ''));
+    err.textContent = st.state === 'error' ? st.error : '';
+    stop.hidden = !(st.state === 'running' || st.state === 'starting'); forget.hidden = !st.has_token;
+    go.disabled = busy || st.state === 'starting' || st.state === 'downloading';
+    if (st.state === 'running') app.config.public_url = st.url;
+  };
+  const load = async () => { try { paint(await api.get('/api/system/tunnel')); } catch { /* not the owner */ } };
+  go.onclick = async () => {
+    busy = true; err.textContent = ''; state.textContent = t('tun.starting'); go.disabled = true;
+    try { paint(await api.post('/api/system/tunnel', { token: token.value, domain: domain.value })); token.value = ''; } catch (e) { err.textContent = e.message; } finally { busy = false; await load(); }
+  };
+  stop.onclick = async () => { try { paint(await api.del('/api/system/tunnel')); } catch (e) { err.textContent = e.message; } };
+  forget.onclick = async () => { try { paint(await api.post('/api/system/tunnel/forget', {})); } catch (e) { err.textContent = e.message; } };
+  const link = (href, label) => h('a.btn.btn--ghost.btn--sm', { href, target: '_blank', rel: 'noopener' }, label);
+  const box = sheet(t('tun.title'), h('div.stack', h('p.muted', t('tun.intro')),
+    h('ol.steps-list', h('li', h('div.stack.stack--sm', h('span', t('tun.s1')), link('https://dashboard.ngrok.com/signup', t('tun.open1')))),
+      h('li', h('div.stack.stack--sm', h('span', t('tun.s2')), link('https://dashboard.ngrok.com/get-started/your-authtoken', t('tun.open2')))),
+      h('li', h('div.stack.stack--sm', h('span', t('tun.s3')), link('https://dashboard.ngrok.com/domains', t('tun.open3'))))),
+    field(t('tun.token'), token), field(t('tun.domain'), domain, t('tun.domainHint')), err, live,
+    h('div.row', go, stop, forget, state)));
+  load();
+  const timer = setInterval(() => { if (!box.isConnected) clearInterval(timer); else if (!busy) load(); }, 3000);
+  return box;
 }
 
 // The student's own contact details. Every field is optional.

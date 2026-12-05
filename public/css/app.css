@@ -261,3 +261,9 @@ a.stat:hover { border-color: var(--stamp); }
 .scoreinput { width: 90px; text-align: end; } .final { font-weight: 700; font-variant-numeric: tabular-nums; } .final--low { color: var(--absent); } .text-absent { color: var(--absent); font-weight: 600; }
 .matrix-wrap { overflow-x: auto; } .matrix .sticky { position: sticky; inset-inline-start: 0; background: var(--sheet); z-index: 1; } .mcol { text-align: center; font-size: .72rem; white-space: nowrap; } .mcell { text-align: center; }
 .stack, .stack > * { min-width: 0; } .timeline > li { flex-wrap: wrap; } .timeline__when { min-width: 7.5em; }
+
+/* The sign-up page has its own, wider layout. Sign-in stays compact. */
+.auth--signup { grid-template-columns: minmax(260px, 4fr) 8fr; }
+.auth--signup .authcard { width: min(780px, 100%); padding: 32px; }
+.auth--signup .auth__brand { background: var(--deep, var(--stamp)); }
+@media (max-width: 860px) { .auth--signup { grid-template-columns: minmax(0, 1fr); } }

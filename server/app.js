@@ -11,6 +11,7 @@ import { registerMore } from './routes-more.js';
 import { registerAccounts } from './routes-accounts.js';
 import { registerChat } from './routes-chat.js';
 import { registerWork } from './routes-work.js';
+import { Tunnel } from './tunnel.js';
 import { seedDemo } from './seed.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,7 +32,8 @@ export async function createServer(opts = {}) {
   const engine = createEngine(db, { ...cfg, fetch: opts.fetch, log: (...a) => console.error(...a) });
   const extraHosts = String(opts.allowedHosts ?? process.env.HADIR_ALLOWED_HOSTS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   const app = new App({ publicDir: path.join(root, 'public'), strictHost: opts.strictHost ?? (cfg.desktop || /^(1|true)$/i.test(process.env.HADIR_STRICT_HOST || '')), allowedHosts: extraHosts });
-  const ctx = { db, engine, cfg };
+  const tunnel = new Tunnel({ db, app, dataDir: base, getPort: () => app.server?.address()?.port || 0, spawnFn: opts.spawn });
+  const ctx = { db, engine, cfg, tunnel };
   registerCore(app, ctx);
   registerMore(app, ctx);
   registerAccounts(app, ctx);
@@ -41,5 +43,5 @@ export async function createServer(opts = {}) {
   if (savedUrl) { try { app.allowedHosts.add(new URL(savedUrl).host.toLowerCase()); app.allowedHosts.add(new URL(savedUrl).hostname.toLowerCase()); } catch { /* ignore a bad value */ } }
   if (cfg.demo) await seedDemo(db, engine);
   if (!opts.noScheduler) engine.start();
-  return { app, db, engine, cfg, async stop() { engine.stop(); await app.close(); db.close(); } };
+  return { app, db, engine, cfg, tunnel, async stop() { tunnel.stop(); engine.stop(); await app.close(); db.close(); } };
 }

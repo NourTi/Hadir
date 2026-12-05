@@ -265,3 +265,8 @@ html[lang="ar"] .welcomenote { border-radius: 6px 0 0 6px; }
 .stamp--none { background: var(--sheet-2); color: var(--ink-3, var(--muted)); border: 1px solid var(--rule-2); }
 .ledger select.input--sm { min-width: 8.5rem; }
 .ledger td .muted.small { white-space: nowrap; }
+
+.steps-list { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: 12px; }
+.pill { font-family: var(--mono, ui-monospace, monospace); font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: var(--sheet-2); border: 1px solid var(--rule-2); }
+.pill--ok { background: var(--present-bg, #e3f3ea); color: var(--present-ink, #1a6b42); }
+.pill--bad { background: var(--absent-bg, #f8e2e0); color: var(--absent-ink, #a3322b); }
