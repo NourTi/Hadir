@@ -80,6 +80,14 @@ export function registerCore(app, ctx) {
     telegram: !!cfg.telegramToken, webhook: !!cfg.webhookUrl, version: '1.0.0',
   }));
   app.get('/api/time', () => ({ now: Date.now() }));
+  // Every page file a phone needs to work with no connection. The service worker saves them all when it installs, so a new view can never be forgotten.
+  const shellFiles = () => {
+    const out = ['/app/', '/manifest.webmanifest'];
+    const walk = (dir, url) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { if (e.isDirectory()) walk(path.join(dir, e.name), `${url}/${e.name}`); else if (!/\.(map|md)$/.test(e.name)) out.push(`${url}/${e.name}`); } };
+    for (const d of ['js', 'css', 'icons', 'fonts']) { const dir = path.join(app.publicDir, d); try { walk(dir, `/${d}`); } catch { /* folder not present */ } }
+    return out;
+  };
+  app.get('/api/shell', () => ({ files: shellFiles() }));
 
   // ---------- auth ----------
   app.post('/api/auth/login', (req) => {

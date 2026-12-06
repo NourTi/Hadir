@@ -52,7 +52,7 @@ export function registerAccounts(app, ctx) {
             const theirs = new Set(db.raw.prepare(`PRAGMA bk.table_info(${q(tname)})`).all().map((c) => c.name));
             const cols = mine.filter((c) => theirs.has(c)).map(q).join(', ');
             if (!cols) continue;
-            const keep = tname === 'kv' ? " WHERE key NOT IN ('secret', 'public_url')" : '';
+            const keep = tname === 'kv' ? " WHERE key NOT IN ('secret', 'public_url', 'ngrok_token', 'ngrok_domain')" : '';
             db.raw.exec(`DELETE FROM main.${q(tname)}${keep}`);
             db.raw.exec(`INSERT OR REPLACE INTO main.${q(tname)} (${cols}) SELECT ${cols} FROM bk.${q(tname)}${keep}`);
             counts[tname] = db.raw.prepare(`SELECT COUNT(*) AS n FROM main.${q(tname)}`).get().n;

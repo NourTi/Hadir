@@ -159,7 +159,11 @@ export class App {
   listen(port, host = '0.0.0.0', tls = null) {
     this.server = (tls ? https.createServer(tls, (req, res) => this.handle(req, res)) : http.createServer((req, res) => this.handle(req, res)));
     this.server.requestTimeout = 30000; this.server.headersTimeout = 15000; this.server.maxHeadersCount = 60;
-    return new Promise((resolve) => this.server.listen(port, host, () => resolve(this.server)));
+    return new Promise((resolve, reject) => {
+      const srv = this.server;
+      srv.once('error', reject);
+      srv.listen(port, host, () => { srv.off('error', reject); resolve(srv); });
+    });
   }
   close() { return new Promise((r) => (this.server ? this.server.close(() => r()) : r())); }
 }

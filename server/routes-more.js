@@ -1,4 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { uid, jparse, clamp, num, str } from './util.js';
 import { bad, forbidden, notFound } from './http.js';
 import { insertRule } from './engine.js';
@@ -238,8 +241,14 @@ export function registerMore(app, ctx) {
       .map((e) => ({ ...e, before: jparse(e.before_json, null), after: jparse(e.after_json, null), before_json: undefined, after_json: undefined })),
   }));
   app.get('/api/export/backup', ctx.auth.owner, (req, res) => {
+    // The copy you download never carries this server's signing key or the ngrok token, so a lost file cannot be used to sign in.
     const file = engine.backup('download');
-    const buf = fs.readFileSync(file);
+    const tmp = path.join(os.tmpdir(), `hadir-dl-${uid()}.db`);
+    fs.copyFileSync(file, tmp);
+    const cp = new DatabaseSync(tmp);
+    try { cp.exec("DELETE FROM kv WHERE key IN ('secret', 'ngrok_token')"); cp.exec('PRAGMA secure_delete = ON; VACUUM'); cp.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } finally { cp.close(); }
+    const buf = fs.readFileSync(tmp);
+    fs.rmSync(tmp, { force: true });
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length, 'Content-Disposition': `attachment; filename="hadir-backup-${new Date().toISOString().slice(0, 10)}.db"`, 'Cache-Control': 'no-store' });
     res.end(buf);
     db.audit(req.user.id, 'export.backup', 'system', null);

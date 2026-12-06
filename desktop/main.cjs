@@ -32,19 +32,22 @@ async function startServer() {
   const dataDir = path.join(app.getPath('userData'), 'data');
   srv = await createServer({ dataDir, desktop: true });
   const host = lan ? '0.0.0.0' : '127.0.0.1';
-  try { await srv.app.listen(PORT, host); port = PORT; }
-  catch (e) {
-    if (e.code !== 'EADDRINUSE') throw e;
-    srv.app.server?.close();
-    await srv.app.listen(0, host); port = srv.app.server.address().port;
+  // Keep the same address every time: the sign-in lives in the window's own storage, and that is tied to the port.
+  const wanted = [...new Set([readConfig().port, PORT, ...Array.from({ length: 9 }, (_, i) => PORT + 1 + i)].filter(Boolean))];
+  let bound = false;
+  for (const p of wanted) {
+    try { await srv.app.listen(p, host); port = p; bound = true; break; }
+    catch (e) { if (e.code !== 'EADDRINUSE') throw e; }
   }
+  if (!bound) { await srv.app.listen(0, host); port = srv.app.server.address().port; }
+  writeConfig({ ...readConfig(), port });
   srv.tunnel.autostart(); // brings the student link back up if it was set before
 }
 
 async function restartListener() {
   await srv.app.close();
   const host = lan ? '0.0.0.0' : '127.0.0.1';
-  try { await srv.app.listen(port, host); } catch { await srv.app.listen(0, host); port = srv.app.server.address().port; }
+  try { await srv.app.listen(port, host); } catch { await srv.app.listen(0, host); port = srv.app.server.address().port; writeConfig({ ...readConfig(), port }); }
   win?.loadURL(`http://127.0.0.1:${port}/app/`);
 }
 
@@ -62,6 +65,7 @@ function buildMenu() {
         await restartListener();
         if (lan) dialog.showMessageBox(win, { type: 'info', message: 'Other devices can now connect', detail: `On this network: ${lanAddresses().map((a) => `http://${a}:${port}`).join('\n') || 'no network found'}\n\nPhones only sign class codes on a secure https address. For students, set a public https address in Settings.` });
       } },
+      { label: `Check for a newer version (this is ${app.getVersion()})`, click: () => shell.openExternal('https://github.com/NourTi/Hadir/releases/latest') },
       { type: 'separator' }, { role: 'quit' },
     ] },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }] },
@@ -84,12 +88,14 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+// No embedded pages and no extra windows: the app only ever shows its own page.
+app.on('web-contents-created', (_e, c) => { c.on('will-attach-webview', (ev) => ev.preventDefault()); });
 app.whenReady().then(async () => {
   if (!gotLock) return;
   lan = !!readConfig().lan;
   // Only this app's own pages may use the camera; every other permission is refused.
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(permission === 'media' && wc.getURL().startsWith(`http://127.0.0.1:${port}`)));
-  session.defaultSession.setPermissionCheckHandler((wc, permission) => permission === 'media');
+  session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => permission === 'media' && String(origin || wc?.getURL?.() || '').startsWith(`http://127.0.0.1:${port}`));
   try { await startServer(); }
   catch (e) { dialog.showErrorBox('Hadir could not start', `${e.message || e}\n\nHadir needs the database engine built into this version of the app.`); app.quit(); return; }
   buildMenu(); createWindow();
