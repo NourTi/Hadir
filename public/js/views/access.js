@@ -7,7 +7,7 @@ import { pageHead, sheet, groupPicker, printPage } from '../kit.js';
 
 addStrings({
   en: {
-    'ac.title': 'Student access', 'ac.sub': 'Show this QR code in class. Each student scans it with their own phone, types their name and student ID, and joins. You do not need to prepare a list.',
+    'ac.title': 'Student access', 'ac.sub': 'Show this QR code in class. Each student scans it with their own phone, taps their name in your list (or types it), and joins.',
     'ac.noGroups': 'Create a class first', 'ac.noGroupsText': 'Each class gets its own QR code.', 'ac.newGroup': 'New group',
     'ac.link': 'Join link for {group}', 'ac.copy': 'Copy link', 'ac.copied': 'Link copied.', 'ac.print': 'Print for the classroom', 'ac.scan': 'Scan to join {group}', 'ac.scanSub': 'Open the camera on your phone, scan this code, then enter your name and student ID.',
     'ac.open': 'Joining is open', 'ac.closed': 'Joining is closed', 'ac.close': 'Close joining', 'ac.reopen': 'Open joining', 'ac.closedHint': 'New students cannot join until you open it again. Students already in the class are not affected.',
@@ -18,7 +18,7 @@ addStrings({
     'ac.review': 'After students join', 'ac.reviewText': 'Check the list in Classes. A wrong or fake entry can be removed from the row menu. If a student changes phone, approve the new one in Settings.', 'ac.goClasses': 'Open Classes',
   },
   ar: {
-    'ac.title': 'دخول الطلبة', 'ac.sub': 'اعرض هذا الرمز في القاعة. يمسحه كل طالب بهاتفه، ويكتب اسمه ورقمه الجامعي، وينضم. لا حاجة لتحضير قائمة.',
+    'ac.title': 'دخول الطلبة', 'ac.sub': 'اعرض هذا الرمز في القاعة. يمسحه كل طالب بهاتفه، ويضغط على اسمه في قائمتك (أو يكتبه)، وينضم.',
     'ac.noGroups': 'أنشئ فوجًا أولًا', 'ac.noGroupsText': 'لكل فوج رمز QR خاص به.', 'ac.newGroup': 'فوج جديد',
     'ac.link': 'رابط الانضمام إلى {group}', 'ac.copy': 'نسخ الرابط', 'ac.copied': 'تم نسخ الرابط.', 'ac.print': 'طباعة للقاعة', 'ac.scan': 'امسح للانضمام إلى {group}', 'ac.scanSub': 'افتح كاميرا هاتفك وامسح هذا الرمز، ثم أدخل اسمك ورقمك الجامعي.',
     'ac.open': 'الانضمام مفتوح', 'ac.closed': 'الانضمام مغلق', 'ac.close': 'إغلاق الانضمام', 'ac.reopen': 'فتح الانضمام', 'ac.closedHint': 'لا يستطيع طلبة جدد الانضمام حتى تفتحه من جديد. لا يتأثر الطلبة المسجلون.',

@@ -22,6 +22,8 @@ test('the first educator is the owner; later ones are not; profile is stored', a
   assert.equal(A.user.is_owner, true);
   assert.deepEqual(A.user.profile.subjects, ['Linguistics', 'Phonetics']);
   assert.equal(A.user.profile.accent, 'plum');
+  assert.equal((await reg(['Early Bird', 'early@uni.dz'])).status, 403, 'a new installation starts with sign-up closed');
+  await call('POST', '/api/settings/registration', { open: true }, A.token);
   B = (await reg(['Nour Mohammed Abdessamed', 'nour@uni.dz'], { title: 'Mr' })).data;
   assert.equal(B.user.is_owner, false);
   assert.equal((await reg(['Someone Else', 'NOUR@uni.dz'])).status, 409);

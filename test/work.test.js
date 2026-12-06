@@ -57,6 +57,7 @@ test('homework and TD: statuses, marks hidden until published, check-in code', a
   await call('PUT', `/api/tasks/${task.id}/students`, { items: [{ student_id: s2.id, score: 99 }] }, t);
   assert.equal((await call('GET', '/api/tasks/' + task.id, undefined, t)).data.students.find((x) => x.id === s2.id).score, 20);
   // another educator cannot touch it
+  await call('POST', '/api/settings/registration', { open: true }, t);
   const t2 = (await call('POST', '/api/auth/register', { email: 'other@example.org', full_name: 'Other Educator', password: 'Quiet-river-88' })).data.token;
   assert.equal((await call('GET', '/api/tasks/' + task.id, undefined, t2)).status, 404);
 

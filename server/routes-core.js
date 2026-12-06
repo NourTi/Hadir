@@ -152,13 +152,31 @@ export function registerCore(app, ctx) {
     const pr = profileOf(g.teacher_id) || {};
     return { group: { name: g.name, course_name: g.course_name, teacher_name: g.teacher_name, teacher_title: pr.title || '', institution: pr.institution || '', department: pr.department || '', intro: pr.intro || '', accent: pr.accent || 'green' }, open: !!g.join_open };
   });
+  // The names on the teacher's list that nobody has claimed yet, so a student picks their own name instead of typing it. No IDs are sent.
+  app.get('/api/join/:token/roster', (req) => {
+    limit(`joinroster:${req.ip}`, 60);
+    const g = joinGroup(req.params.token);
+    if (!g.join_open) return { students: [] };
+    const rows = db.all('SELECT s.id, s.full_name FROM students s JOIN enrollments e ON e.student_id = s.id WHERE e.group_id = ? AND s.user_id IS NULL ORDER BY s.full_name COLLATE NOCASE LIMIT 400', g.id);
+    return { students: rows.map((r) => ({ id: r.id, name: r.full_name })) };
+  });
   app.post('/api/join/:token', (req) => {
     limit(`join:${req.ip}`, 12);
     const g = joinGroup(req.params.token);
     if (!g.join_open) throw bad('join_closed', 'Joining is closed for this class. Ask your teacher to open it.');
     let univ = str(req.body.university_id, 40).replace(/\s+/g, '');
-    const name = str(req.body.full_name, 80);
+    let name = str(req.body.full_name, 80);
     const password = String(req.body.password || '');
+    // Picked from the teacher's list: the student confirms with the last 4 characters of their own ID.
+    if (req.body.student_id) {
+      const pick = db.get('SELECT s.* FROM students s JOIN enrollments e ON e.student_id = s.id WHERE s.id = ? AND e.group_id = ? AND s.user_id IS NULL', String(req.body.student_id), g.id);
+      if (!pick) throw bad('already_claimed', 'This name was already taken or is not on the list. Ask your teacher.');
+      limit(`jointail:${pick.id}`, 8, 15 * 60e3);
+      const tail = String(req.body.id_tail || '').replace(/\s+/g, '').toLowerCase();
+      const real = String(pick.university_id).toLowerCase();
+      if (real.length >= 4 && (tail.length < 4 || !real.endsWith(tail))) throw bad('bad_id_tail', 'The last 4 characters of your student ID do not match. Check your student card.');
+      univ = pick.university_id; name = pick.full_name;
+    }
     // The student ID is optional. Without one, Hadir gives the student a short ID of its own.
     if (!univ) { do { univ = 'H' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0'); } while (db.get('SELECT 1 AS x FROM students WHERE university_id = ?', univ)); }
     if (!/^[0-9A-Za-z][0-9A-Za-z\-_/]{0,39}$/.test(univ)) throw bad('bad_university_id', 'Use only letters, numbers, - or / in the student ID, or leave it empty.');

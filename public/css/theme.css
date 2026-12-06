@@ -270,3 +270,8 @@ html[lang="ar"] .welcomenote { border-radius: 6px 0 0 6px; }
 .pill { font-family: var(--mono, ui-monospace, monospace); font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: var(--sheet-2); border: 1px solid var(--rule-2); }
 .pill--ok { background: var(--present-bg, #e3f3ea); color: var(--present-ink, #1a6b42); }
 .pill--bad { background: var(--absent-bg, #f8e2e0); color: var(--absent-ink, #a3322b); }
+
+/* Join page: pick your own name from the teacher's list */
+.joinlist { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; max-height: 46vh; overflow: auto; }
+.joinlist__btn { width: 100%; text-align: start; padding: .9rem 1rem; min-height: 48px; border: 1px solid var(--line, #d8dcd6); border-radius: 10px; background: var(--surface, #fff); font: inherit; color: inherit; cursor: pointer; }
+.joinlist__btn:hover, .joinlist__btn:focus-visible { border-color: var(--brand, #1f6b4f); outline: 2px solid var(--brand, #1f6b4f); outline-offset: 1px; }

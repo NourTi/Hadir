@@ -118,6 +118,7 @@ export function registerAccounts(app, ctx) {
         id, 'teacher', email, hashPassword(password), name, req.body.language === 'ar' ? 'ar' : 'en', first ? 1 : 0, hashPassword(normalizeRecovery(code)), Date.now(), Date.now());
       saveProfile(id, profile);
       for (const r of defaultRules()) insertRule(db, id, r);
+      if (first) db.kvSet('registration_open', '0'); // a new installation starts closed: the owner opens sign-up only while colleagues register
       db.audit(id, 'account.create', 'user', id, null, { role: 'teacher', owner: first });
     });
     return { ...session(db.get('SELECT * FROM users WHERE id = ?', id)), recovery_code: code };

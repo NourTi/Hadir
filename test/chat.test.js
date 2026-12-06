@@ -56,6 +56,7 @@ test('contact details and a private two-way chat', async () => {
   assert.equal((await call('GET', '/api/chat/unread', undefined, stoken)).data.unread, 1);
 
   // a stranger educator cannot read this thread
+  await call('POST', '/api/settings/registration', { open: true }, t.token);
   const t2 = (await call('POST', '/api/auth/register', { email: 'other@example.org', full_name: 'Other Educator', password: 'Quiet-river-88' })).data;
   if (t2.token) assert.equal((await call('GET', `/api/chat/${sid}`, undefined, t2.token)).status, 404);
   await a.stop();
