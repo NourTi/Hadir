@@ -64,7 +64,7 @@ export function recoveryCard() {
 
 export function exportCard() {
   return sheet(t('set.exportMine'), h('div.row.row--between', h('p.muted.small', t('set.exportMineText')),
-    h('button.btn.btn--ghost', { type: 'button', onclick: async () => { try { downloadBlob(await api.blob('/api/export/mine'), `hadir-my-data-${new Date().toISOString().slice(0, 10)}.json`); } catch (e) { toast(e.message, 'error'); } } }, icon('download', 16), t('set.exportMine'))));
+    h('button.btn.btn--ghost', { type: 'button', onclick: async () => { try { downloadBlob(await api.blob('/api/export/mine'), `hadir-my-data-${new Date().toISOString().slice(0, 10)}.json`); } catch (e) { toast(e.message, 'error'); } } }, icon('download', 16), t('set.exportMine'))), h('hr.rule'), importRow());
 }
 
 export async function ownerCard(app) {
@@ -163,6 +163,22 @@ export async function contactCard() {
 }
 
 // Owner only: bring back a downloaded backup.
+function importRow() {
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  file.onchange = async () => {
+    const f = file.files[0]; file.value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const r = await api.post('/api/import/mine', { data });
+      toast(t('imp.done', { s: r.counts.students, g: r.counts.groups, a: r.counts.attendance }), 'ok');
+      setTimeout(() => location.reload(), 1800);
+    } catch (e) { toast(e instanceof SyntaxError ? t('imp.bad') : e.message, 'error'); }
+  };
+  return h('div.row.row--between', h('div', h('strong', t('imp.title')), h('p.muted.small', t('imp.text'))),
+    h('button.btn.btn--ghost', { type: 'button', onclick: () => file.click() }, icon('upload', 16), t('imp.btn')), file);
+}
+
 export function restoreRow(app) {
   const file = h('input', { type: 'file', accept: '.db,application/octet-stream', hidden: true });
   file.onchange = async () => {

@@ -223,6 +223,56 @@ export function registerAccounts(app, ctx) {
     return { ok: true };
   });
 
+
+  // Bring back a "Download my data" JSON file: adds the groups, students, sessions, attendance and grades to this educator's account.
+  app.post('/api/import/mine', teacher, (req) => {
+    const d = req.body?.data;
+    if (!d || !Array.isArray(d.groups)) throw bad('not_export', 'That file is not a Hadir data file.');
+    const me = req.user.id, now = Date.now(), n = (v) => (Number.isFinite(+v) ? +v : null);
+    const c = { groups: 0, students: 0, sessions: 0, attendance: 0, grades: 0 };
+    const stu = new Map();
+    const student = (x) => {
+      const uidn = str(x?.university_id, 40); if (!uidn) return null;
+      if (stu.has(uidn)) return stu.get(uidn);
+      let r = db.get('SELECT id FROM students WHERE university_id = ?', uidn);
+      if (!r) {
+        r = { id: uid() };
+        db.run('INSERT INTO students (id, university_id, full_name, email, phone, created_at) VALUES (?,?,?,?,?,?)', r.id, uidn, str(x.full_name, 120) || uidn, str(x.email, 120) || null, str(x.phone, 40) || null, now);
+        c.students++;
+      }
+      stu.set(uidn, r.id); return r.id;
+    };
+    db.raw.exec('BEGIN IMMEDIATE');
+    try {
+      for (const g of d.groups.slice(0, 200)) {
+        const gid = uid();
+        db.run('INSERT INTO groups (id, teacher_id, name, course_name, code, semester, year, schedule, late_after_min, close_after_min, absence_warn, absence_notice, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          gid, me, str(g.name, 120) || 'Group', str(g.course_name, 120), str(g.code, 40) || null, clamp(num(g.semester, 1), 1, 12), num(g.year, new Date().getFullYear()),
+          JSON.stringify(Array.isArray(g.schedule) ? g.schedule : []), clamp(num(g.late_after_min, 15), 0, 240), clamp(num(g.close_after_min, 45), 1, 600), clamp(num(g.absence_warn, 2), 1, 50), clamp(num(g.absence_notice, 3), 1, 50), now);
+        c.groups++;
+        for (const x of g.students || []) { const sid = student(x); if (sid) db.run('INSERT OR IGNORE INTO enrollments (group_id, student_id, created_at) VALUES (?,?,?)', gid, sid, now); }
+        for (const s of g.sessions || []) {
+          const sid = uid();
+          db.run('INSERT INTO sessions (id, group_id, teacher_id, starts_at, topic, status, closed_at, created_at) VALUES (?,?,?,?,?,?,?,?)', sid, gid, me, n(s.starts_at) ?? now, str(s.topic, 200) || null, 'closed', n(s.closed_at) ?? n(s.starts_at) ?? now, now);
+          c.sessions++;
+          for (const a of s.attendance || []) {
+            const stid = student({ university_id: a.university_id }); if (!stid || !['present', 'late', 'absent', 'excused'].includes(a.status)) continue;
+            db.run('INSERT OR IGNORE INTO attendance (id, session_id, student_id, status, scanned_at, method, note, updated_at) VALUES (?,?,?,?,?,?,?,?)', uid(), sid, stid, a.status, n(a.scanned_at), ['qr', 'manual', 'system'].includes(a.method) ? a.method : 'manual', str(a.note, 200) || null, now);
+            c.attendance++;
+          }
+        }
+        for (const a of g.assessments || []) {
+          const aid = uid();
+          db.run('INSERT INTO assessments (id, group_id, title, skill, weight, max_score, due_at, published, created_at) VALUES (?,?,?,?,?,?,?,?,?)', aid, gid, str(a.title, 160) || 'Assessment', str(a.skill, 40) || 'general', num(a.weight, 1), num(a.max_score, 20), n(a.due_at), a.published ? 1 : 0, now);
+          for (const r of a.grades || []) { const stid = student({ university_id: r.university_id }); if (stid) { db.run('INSERT OR IGNORE INTO grades (assessment_id, student_id, score, cefr, feedback, updated_at) VALUES (?,?,?,?,?,?)', aid, stid, n(r.score), str(r.cefr, 4) || null, str(r.feedback, 1000) || null, now); c.grades++; } }
+        }
+      }
+      db.raw.exec('COMMIT');
+    } catch (e) { db.raw.exec('ROLLBACK'); throw e; }
+    db.audit(me, 'import.mine', 'user', me, null, c);
+    return { ok: true, counts: c };
+  });
+
   // ---------- each educator can take their own data with them ----------
   app.get('/api/export/mine', teacher, (req, res) => {
     const id = req.user.id;
