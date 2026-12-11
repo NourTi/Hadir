@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Spy Viewer</title>
+    <style>
+        body { font-family: sans-serif; background: #f5f5f5; padding: 10px; }
+        #logs { height: 90%; overflow-y: scroll; background: white; border: 1px solid #ccc; padding: 10px; }
+        .log-entry { margin-bottom: 5px; font-size: 12px; }
+        .timestamp { color: #888; }
+        .key { font-weight: bold; color: #007bff; }
+    </style>
+</head>
+<body>
+    <h3>Live Keystrokes</h3>
+    <div id="logs"></div>
+
+    <script>
+        const socket = require('socket.io-client')('http://localhost:3000');
+        const logsDiv = document.getElementById('logs');
+
+        socket.on('spy:new-key', (data) => {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="timestamp">[${new Date(data.timestamp).toLocaleTimeString()}]</span> <strong>${data.studentId || 'Unknown'}:</strong> <span class="key">${data.key}</span>`;
+            logsDiv.prepend(entry);
+            
+            // Limit to last 100 entries
+            if (logsDiv.children.length > 100) {
+                logsDiv.removeChild(logsDiv.lastChild);
+            }
+        });
+    </script>
+</body>
+</html>
