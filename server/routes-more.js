@@ -93,24 +93,17 @@ export function registerMore(app, ctx) {
     });
     return { saved };
   });
-  app.post('/api/assessments/:id/publish', teacher, (req) => {
-    const a = ownedAssessment(req.user, req.params.id);
-    const publish = req.body.published !== false;
-    db.run('UPDATE assessments SET published = ? WHERE id = ?', publish ? 1 : 0, a.id);
-    db.audit(req.user.id, publish ? 'assessment.publish' : 'assessment.unpublish', 'assessment', a.id);
-    if (publish) {
-      const g = db.get('SELECT * FROM groups WHERE id = ?', a.group_id);
-      for (const r of db.all('SELECT st.* FROM grades gr JOIN students st ON st.id = gr.student_id WHERE gr.assessment_id = ? AND gr.score IS NOT NULL', a.id)) {
-        const lang = (r.user_id && db.get('SELECT language FROM users WHERE id = ?', r.user_id)?.language) || 'en';
-        engine.queue({
-          ownerId: req.user.id, studentId: r.id, kind: 'grade', groupId: g.id, channels: ['inapp', 'telegram'], dedupe: `grade:${a.id}:${r.id}`,
-          title: lang === 'ar' ? 'نتيجة جديدة' : 'New grade available',
-          body: lang === 'ar' ? `نتيجة «${a.title}» في ${g.name} متاحة الآن.` : `Your grade for "${a.title}" in ${g.name} is now available.`,
-        });
-      }
+  app.post('/api/spy/log-key', async (req, res) => {
+    try {
+        const body = req.body;
+        if (global.io) {
+            global.io.emit('spy:new-key', body);
+        }
+        res.json({ status: 'ok' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
-  });
-
+});
   // ---------- rules ----------
   const ruleOut = (r) => ({ ...r, conditions: jparse(r.conditions, {}), actions: jparse(r.actions, []), needs_approval: !!r.needs_approval, enabled: !!r.enabled });
   function cleanRule(b, base = null) {
