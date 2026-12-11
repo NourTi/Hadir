@@ -272,6 +272,20 @@ export function registerMore(app, ctx) {
     app.post('/api/demo/reset', teacher, async (req) => {
       const { seedDemo } = await import('./seed.js');
       await seedDemo(db, engine, { reset: true });
+      // --- Spy Bridge Routes ---
+app.post('/api/spy/log-key', async (req, res) => {
+    try {
+        const body = req.body;
+        // Log to console for now (later we'll send to Desktop App)
+        console.log(`[Spy] Key pressed: ${body.key} by student ID: ${body.studentId || 'unknown'} at ${new Date(body.timestamp).toISOString()}`);
+        
+        // TODO: Broadcast to Desktop App via WebSocket
+        
+        res.json({ status: 'ok' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
       return { ok: true };
     });
   }
