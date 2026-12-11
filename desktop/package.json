@@ -11,7 +11,8 @@
   },
   "devDependencies": {
     "electron": "^37.2.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "socket.io-client": "^4.8.0"
   },
   "build": {
     "appId": "dz.hadir.desktop",
