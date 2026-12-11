@@ -81,6 +81,30 @@ function createWindow() {
     icon: fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : undefined, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
+  const { BrowserWindow } = require('electron');
+const path = require('path');
+
+let spyWindow;
+
+function createSpyWindow() {
+    spyWindow = new BrowserWindow({
+        width: 400,
+        height: 600,
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false
+        }
+    });
+
+    // Load the HTML file we will create next
+    spyWindow.loadFile(path.join(__dirname, 'spy-viewer.html'));
+
+    // Open DevTools for debugging
+    spyWindow.webContents.openDevTools();
+}
+
+// Call this function when your app starts or via a menu item
+// createSpyWindow();
   const origin = `http://127.0.0.1:${port}`;
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(origin)) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
