@@ -14,6 +14,32 @@ const EXCUSE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpe
 
 export function registerCore(app, ctx) {
   const { db, engine, cfg } = ctx;
+  // Add this to server/routes-core.js inside the registerCore function or as a separate registration
+
+export function registerSpyRoutes(app) {
+    app.post('/api/spy/log-key', async (req, res) => {
+        try {
+            const { studentId, key, timestamp } = req.body;
+            
+            // Optional: Log to console for debugging
+            console.log(`[Spy] ${studentId} typed: ${key}`);
+
+            // Emit to Socket.io for real-time viewing
+            if (global.io) {
+                global.io.emit('spy:new-key', { studentId, key, timestamp });
+            }
+            
+            res.json({ success: true });
+        } catch (err) {
+            res.status(500).json({ error: 'Failed to log key' });
+        }
+    });
+}
+
+// Make sure you call this in server/app.js:
+// import { registerSpyRoutes } from './routes-core.js';
+// ...
+// registerSpyRoutes(app);
 
   // ---------- helpers ----------
   const hits = new Map();
