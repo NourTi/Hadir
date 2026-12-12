@@ -9,5 +9,8 @@
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "demo": "DEMO_MODE=1 node --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.0"
   }
 }
