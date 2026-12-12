@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hadir Spy Viewer</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; background: #1a1a1a; color: #00ff00; padding: 20px; margin: 0; }
+        h2 { text-align: center; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        #logs { height: 80vh; overflow-y: auto; background: #000; border: 1px solid #333; padding: 10px; }
+        .log-entry { margin-bottom: 8px; border-bottom: 1px dashed #333; padding-bottom: 4px; }
+        .timestamp { color: #666; font-size: 0.8em; }
+        .student { color: #fff; font-weight: bold; }
+        .key { color: #ffff00; font-weight: bold; font-size: 1.1em; }
+        .status { float: right; color: #888; font-size: 0.8em; }
+    </style>
+</head>
+<body>
+    <h2>👁️ Live Keystroke Monitor</h2>
+    <div id="logs">Waiting for input...</div>
+
+    <!-- Use the CDN version that matches your server -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script>
+        // Connect to the same domain you are on
+        const socket = io(); 
+        const logsDiv = document.getElementById('logs');
+
+        socket.on('connect', () => {
+            console.log('Connected to spy server');
+            logsDiv.innerHTML += '<div class="log-entry"><span class="status">Connected</span></div>';
+        });
+
+        socket.on('spy:new-key', (data) => {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            // Format the key nicely
+            let displayKey = data.key;
+            if (data.key === ' ') displayKey = '[SPACE]';
+            else if (data.key === '\n') displayKey = '[ENTER]';
+            else if (data.key === '\t') displayKey = '[TAB]';
+
+            entry.innerHTML = `
+                <span class="timestamp">[${new Date(data.timestamp).toLocaleTimeString()}]</span>
+                <span class="student">${data.studentId || 'Unknown'}</span>: 
+                <span class="key">${displayKey}</span>
+            `;
+            
+            logsDiv.prepend(entry);
+            
+            // Keep only last 50 entries to save memory
+            if (logsDiv.children.length > 50) {
+                logsDiv.removeChild(logsDiv.lastChild);
+            }
+        });
+    </script>
+</body>
+</html>
