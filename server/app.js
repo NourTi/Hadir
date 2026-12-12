@@ -1,4 +1,3 @@
-import { createServer as createHttpServer } from 'http';
 import { Server } from 'socket.io';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -31,17 +30,22 @@ export async function createServer(opts = {}) {
     telegramToken: opts.telegramToken ?? process.env.TELEGRAM_BOT_TOKEN ?? '', webhookUrl: opts.webhookUrl ?? process.env.WEBHOOK_URL ?? '',
     uploadDir: path.join(base, 'uploads'), backupDir: path.join(base, 'backups'),
   };
-  // ... inside createServer or where you setup the server ...
-const httpServer = createHttpServer(app); // Or however you get the server instance
-const io = new Server(httpServer, { cors: { origin: "*" } });
-global.io = io; // Make it available for our spy route
-
-io.on('connection', (socket) => {
-    console.log('[Spy] Desktop viewer connected');
-});
   const engine = createEngine(db, { ...cfg, fetch: opts.fetch, log: (...a) => console.error(...a) });
   const extraHosts = String(opts.allowedHosts ?? process.env.HADIR_ALLOWED_HOSTS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   const app = new App({ publicDir: path.join(root, 'public'), strictHost: opts.strictHost ?? (cfg.desktop || /^(1|true)$/i.test(process.env.HADIR_STRICT_HOST || '')), allowedHosts: extraHosts });
+
+  // Socket.io setup (must come AFTER `app` is created)
+  // Attach to the server that App already uses, when it is available.
+  if (app.server) {
+    const io = new Server(app.server, { cors: { origin: '*' } });
+    global.io = io; // Make it available for our spy route
+    io.on('connection', (socket) => {
+      console.log('[Spy] Desktop viewer connected');
+    });
+  } else {
+    console.warn('[Socket.io] app.server is not available yet, socket.io was not attached');
+  }
+
   const tunnel = new Tunnel({ db, app, dataDir: base, getPort: () => app.server?.address()?.port || 0, spawnFn: opts.spawn });
   const ctx = { db, engine, cfg, tunnel };
   registerCore(app, ctx);
