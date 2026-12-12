@@ -5,10 +5,7 @@ import { HttpError, bad, unauthorized, forbidden, notFound, conflict } from './h
 import { insertRule, defaultRules } from './engine.js';
 import { applyScan, applyMark, finalizeSession, sessionAttendance, STATUSES } from './attendance.js';
 import { groupStats, flagFor } from './stats.js';
-// Example of correct import in server/index.js
-import { registerSpyRoutes } from './routes-core.js';
-// ...
-registerSpyRoutes(app);
+
 
 const TOKEN_TTL = 180 * 24 * 3600; // students stay signed in; the app renews this on every visit
 const TEACHER_TTL = 30 * 24 * 3600; // renewed on every visit, so an active educator stays signed in
@@ -41,9 +38,8 @@ export function registerSpyRoutes(app) {
 }
 
 // Make sure you call this in server/app.js:
-// import { registerSpyRoutes } from './routes-core.js';
-// ...
-// registerSpyRoutes(app);
+import { registerSpyRoutes } from './routes-core.js';
+ registerSpyRoutes(app);
 
   // ---------- helpers ----------
   const hits = new Map();
