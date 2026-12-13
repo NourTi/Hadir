@@ -6,8 +6,8 @@ import { insertRule, defaultRules } from './engine.js';
 import { applyScan, applyMark, finalizeSession, sessionAttendance, STATUSES } from './attendance.js';
 import { groupStats, flagFor } from './stats.js';
 
-const TOKEN_TTL = 180 * 24 * 3600; // students stay signed in; the app renews this on every visit
-const TEACHER_TTL = 30 * 24 * 3600; // renewed on every visit, so an active educator stays signed in
+const TOKEN_TTL = 180 * 24 * 3600; 
+const TEACHER_TTL = 30 * 24 * 3600; 
 const LOCK_AFTER = 8, LOCK_MS = 10 * 60e3;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EXCUSE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
@@ -15,21 +15,19 @@ const EXCUSE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpe
 export function registerCore(app, ctx) {
   const { db, engine, cfg } = ctx;
 
-  // --- [Paste your existing core route logic here] ---
-  // Make sure every function block and if/try/catch has matching braces.
-  // Example of correct structure:
-  
+  // --- PASTE YOUR EXISTING CORE ROUTES HERE ---
+  // Example:
   /*
-  app.get('/some-route', async (req, res) => {
-    try {
-      // logic
-    } catch (err) {
-      res.status(500).json({ error: err.message });
-    }
+  app.get('/example', async (req, res) => {
+     try {
+        // logic
+     } catch (err) {
+        res.status(500).json({ error: err.message });
+     }
   });
   */
-
-  // Ensure the function closes properly below:
+  
+  // Make sure every { has a matching } and every function is closed properly before the next export.
 }
 
 // Spy routes must be defined OUTSIDE of registerCore
