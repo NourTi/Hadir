@@ -14,11 +14,25 @@ const EXCUSE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpe
 
 export function registerCore(app, ctx) {
   const { db, engine, cfg } = ctx;
+
+  // --- [Paste your existing core route logic here] ---
+  // Make sure every function block and if/try/catch has matching braces.
+  // Example of correct structure:
   
-  // ... [Your existing core route logic goes here] ...
+  /*
+  app.get('/some-route', async (req, res) => {
+    try {
+      // logic
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  */
+
+  // Ensure the function closes properly below:
 }
 
-// Close registerCore above, THEN define spy routes
+// Spy routes must be defined OUTSIDE of registerCore
 
 export function registerSpyRoutes(app) {
     app.post('/api/spy/log-key', async (req, res) => {
