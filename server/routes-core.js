@@ -6,7 +6,6 @@ import { insertRule, defaultRules } from './engine.js';
 import { applyScan, applyMark, finalizeSession, sessionAttendance, STATUSES } from './attendance.js';
 import { groupStats, flagFor } from './stats.js';
 
-
 const TOKEN_TTL = 180 * 24 * 3600; // students stay signed in; the app renews this on every visit
 const TEACHER_TTL = 30 * 24 * 3600; // renewed on every visit, so an active educator stays signed in
 const LOCK_AFTER = 8, LOCK_MS = 10 * 60e3;
@@ -15,12 +14,26 @@ const EXCUSE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpe
 
 export function registerCore(app, ctx) {
   const { db, engine, cfg } = ctx;
-  // Add this to server/routes-core.js inside the registerCore function or as a separate registration
+  
+  // ... [Your existing core route logic goes here] ...
+}
+
+// Close registerCore above, THEN define spy routes
 
 export function registerSpyRoutes(app) {
     app.post('/api/spy/log-key', async (req, res) => {
         try {
             const { studentId, key, timestamp } = req.body;
+            console.log(`[Spy] ${studentId} typed: ${key}`);
+            if (global.io) {
+                global.io.emit('spy:new-key', { studentId, key, timestamp });
+            }
+            res.json({ success: true });
+        } catch (err) {
+            res.status(500).json({ error: 'Failed to log key' });
+        }
+    });
+}
             
             // Optional: Log to console for debugging
             console.log(`[Spy] ${studentId} typed: ${key}`);
